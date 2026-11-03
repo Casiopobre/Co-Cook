@@ -4,12 +4,8 @@ import { MealSlot } from './MealSlot'
 import './WeekCalendar.css'
 
 export function WeekCalendar({
-  weekDates,
-  weekPlan,
-  selectedDate,
-  onSelectDate,
-  onAddMeal,
-  onRemoveMeal,
+  weekDates, weekPlan, selectedDate, onSelectDate,
+  onAddMeal, onEditMeal, onRemoveMeal,
 }) {
   return (
     <div className="week-calendar">
@@ -54,7 +50,8 @@ export function WeekCalendar({
                     <MealSlot
                       entry={entry}
                       onAdd={() => onAddMeal(iso, mealType)}
-                      onRemove={() => onRemoveMeal(iso, mealType)}
+                      onEdit={onEditMeal}
+                      onRemove={() => onRemoveMeal(entry.id)}
                     />
                   </div>
                 )

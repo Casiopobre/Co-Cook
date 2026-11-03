@@ -2,9 +2,12 @@ package com.enser.cocook.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
@@ -46,7 +49,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MealNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleMealNotFoundException(MealNotFoundException ex) {
+    public ResponseEntity<Map<String, String>> handleMealNotFound(MealNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
     }
 
@@ -85,5 +88,38 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidSearchException.class)
     public ResponseEntity<Map<String, String>> handleInvalidSearch(InvalidSearchException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MealSlotTakenException.class)
+    public ResponseEntity<Map<String, String>> handleSlotTaken(MealSlotTakenException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MealPlanNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handlePlanNotFound(MealPlanNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidRange(InvalidDateRangeException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    // Fecha mal escrita, franja que no existe ("BRUNCH"), JSON roto...
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", "El cuerpo de la petición no es válido"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "Valor no válido para «" + ex.getName() + "»"));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> handleMissingParam(MissingServletRequestParameterException ex) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "Falta el parámetro «" + ex.getParameterName() + "»"));
     }
 }

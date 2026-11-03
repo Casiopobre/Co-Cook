@@ -1,30 +1,23 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { WeekCalendar } from '../../planner/components/WeekCalendar'
 import { DayMacrosSummary } from '../../planner/components/DayMacrosSummary'
 import { AddMealModal } from '../../planner/components/AddMealModal'
 import { useWeekPlan } from '../../planner/hooks/useWeekPlan'
-import { plannerService } from '../../planner/services/plannerService'
 import { toISODate } from '../../planner/utils/weekUtils'
-import { useGroupId } from '../../auth/hooks/useGroupId'
 import GroupMembers from '../../groups/components/GroupMembers'
+import { useRemoveMealPlan } from '../../planner/hooks/useRemoveMealPlan'
+import { EditQuantityModal } from '../../planner/components/EditQuantityModal'
 import './Home.css'
 
 
 export default function Home() {
   const [selectedDate, setSelectedDate] = useState(() => toISODate(new Date()))
   const [slotToFill, setSlotToFill] = useState(null) // null | { date, mealType }
-
   const { weekDates, weekPlan, isLoading } = useWeekPlan()
-  const groupId = useGroupId()
-  const queryClient = useQueryClient()
+  const { mutate: removeMeal } = useRemoveMealPlan()
+  const [editingEntry, setEditingEntry] = useState(null)
 
   const handleAddMeal = (date, mealType) => setSlotToFill({ date, mealType })
-
-  const handleRemoveMeal = async (date, mealType) => {
-    await plannerService.remove(groupId, date, mealType)
-    queryClient.invalidateQueries({ queryKey: ['mealPlans'] })
-  }
 
   if (isLoading) return <p>Cargando planificador...</p>
 
@@ -36,7 +29,8 @@ export default function Home() {
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
         onAddMeal={handleAddMeal}
-        onRemoveMeal={handleRemoveMeal}
+        onEditMeal={setEditingEntry}
+        onRemoveMeal={removeMeal}
       />
 
       <div className="home__bottom">
@@ -50,6 +44,10 @@ export default function Home() {
           mealType={slotToFill.mealType}
           onClose={() => setSlotToFill(null)}
         />
+      )}
+
+      {editingEntry && (
+        <EditQuantityModal entry={editingEntry} onClose={() => setEditingEntry(null)} />
       )}
     </div>
   )

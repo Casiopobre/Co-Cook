@@ -1,0 +1,23 @@
+.edit-qty {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.edit-qty__meal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.9375rem;
+}
+
+.edit-qty__meal span {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.edit-qty__preview {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-primary-hover);
+}

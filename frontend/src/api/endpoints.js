@@ -24,6 +24,7 @@ export const ENDPOINTS = {
       `/groups/${groupId}/meal-plans?from=${from}&to=${to}`,
     create: (groupId) => `/groups/${groupId}/meal-plans`,
     delete: (groupId, id) => `/groups/${groupId}/meal-plans/${id}`,
+    update: (groupId, id) => `/groups/${groupId}/meal-plans/${id}`,
   },
   stash: {
     byGroup: (groupId) => `/groups/${groupId}/stash`,

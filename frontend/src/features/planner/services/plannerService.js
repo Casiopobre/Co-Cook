@@ -23,7 +23,13 @@ export const plannerService = {
 
   assign: (groupId, { date, mealType, meal, quantityGrams }) => {
     if (MOCK_PLANNER) {
-      mockState = mockState.filter((mp) => !(mp.date === date && mp.mealType === mealType))
+      // como el backend: una franja ocupada es un 409, no se sustituye en silencio
+      const taken = mockState.some((mp) => mp.date === date && mp.mealType === mealType)
+      if (taken) {
+        return Promise.reject({
+          response: { status: 409, data: { message: 'Ya hay una comida planificada en esta franja' } },
+        })
+      }
       const newEntry = { id: nextMockId++, date, mealType, meal, quantityGrams }
       mockState.push(newEntry)
       return fakeDelay(newEntry)
@@ -33,12 +39,27 @@ export const plannerService = {
     })
   },
 
-  remove: (groupId, date, mealType) => {
+  remove: (groupId, id) => {
     if (MOCK_PLANNER) {
-      const entry = mockState.find((mp) => mp.date === date && mp.mealType === mealType)
-      mockState = mockState.filter((mp) => !(mp.date === date && mp.mealType === mealType))
-      return fakeDelay(entry ?? null)
+      mockState = mockState.filter((mp) => mp.id !== id)
+      return fakeDelay(null)
     }
-    return axiosClient.delete(ENDPOINTS.mealPlans.delete(groupId, mealTypeToId(date, mealType)))
+    return axiosClient.delete(ENDPOINTS.mealPlans.delete(groupId, id))
+  },
+
+  update: (groupId, id, quantityGrams) => {
+    if (MOCK_PLANNER) {
+      const exists = mockState.some((mp) => mp.id === id)
+      if (!exists) {
+        return Promise.reject({
+          response: { status: 404, data: { message: 'Entrada del planificador no encontrada' } },
+        })
+      }
+      // Se crea un objeto nuevo, sin modificar el anterior: React Query compara por
+      // contenido, y si el objeto es el mismo que ya tenía, no detecta el cambio
+      mockState = mockState.map((mp) => (mp.id === id ? { ...mp, quantityGrams } : mp))
+      return fakeDelay(mockState.find((mp) => mp.id === id))
+    }
+    return axiosClient.patch(ENDPOINTS.mealPlans.update(groupId, id), { quantityGrams })
   },
 }

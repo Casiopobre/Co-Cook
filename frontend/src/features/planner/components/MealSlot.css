@@ -64,3 +64,24 @@
   background-color: var(--color-danger-bg);
   color: var(--color-danger);
 }
+
+.meal-slot__qty {
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.meal-slot__qty:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.meal-slot__qty:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
