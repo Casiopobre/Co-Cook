@@ -9,12 +9,12 @@ import { roundInt } from '../../../utils/macroCalculator'
 import './IngredientPicker.css'
 
 const SOURCES = [
-  { value: 'mine', label: 'Mis comidas' },
   { value: 'off', label: 'Open Food Facts' },
+  { value: 'mine', label: 'Mis comidas' },
 ]
 
 export function IngredientPicker({ excludeIds, onPick, onCancel }) {
-  const [source, setSource] = useState('mine') // 'mine' | 'off'
+  const [source, setSource] = useState('off') // 'off' | 'mine'
   const [input, setInput] = useState('')
   const query = useDebounce(input)
   const { data: meals = [], isLoading, isError } = useMyMeals(query)

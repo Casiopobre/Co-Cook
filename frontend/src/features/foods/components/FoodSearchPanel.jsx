@@ -41,11 +41,11 @@ export function FoodSearchPanel({ mode = 'save', onPick, selectedId, disabledIds
         placeholder="Ej. leche entera, atún..."
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        // Enter dentro de un formulario lo envía: aquí solo debe buscar
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.preventDefault()
         }}
         autoComplete="off"
+        autoFocus
       />
 
       {!active && (

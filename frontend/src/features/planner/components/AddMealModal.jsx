@@ -22,7 +22,7 @@ function formatDate(isoDate) {
 }
 
 export function AddMealModal({ date, mealType, onClose }) {
-  const [tab, setTab] = useState('mine') // 'mine' | 'off'
+  const [tab, setTab] = useState('off') // 'mine' | 'off'
   const [input, setInput] = useState('')
   const [selected, setSelected] = useState(null)
   const [grams, setGrams] = useState('100')
