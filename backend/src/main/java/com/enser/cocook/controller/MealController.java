@@ -2,6 +2,7 @@ package com.enser.cocook.controller;
 
 import com.enser.cocook.dto.meal.MealDTO;
 import com.enser.cocook.dto.meal.CreateMealRequest;
+import com.enser.cocook.dto.meal.MealDetailDTO;
 import com.enser.cocook.model.User;
 import com.enser.cocook.service.MealService;
 import jakarta.validation.Valid;
@@ -30,8 +31,18 @@ public class MealController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MealDTO> byId(@PathVariable Long id, @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(mealService.findById(id, user));
+    public ResponseEntity<MealDetailDTO> byId(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(mealService.findDetail(id, user));
+    }
+
+    // Devuelve la comida resultante: si se ha creado una copia, trae un id distinto al editado
+    @PutMapping("/{id}")
+    public ResponseEntity<MealDTO> update(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateMealRequest request,
+            @AuthenticationPrincipal User user
+    ) {
+        return ResponseEntity.ok(mealService.update(id, request, user));
     }
 
     @PostMapping

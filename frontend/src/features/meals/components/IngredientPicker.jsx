@@ -49,8 +49,7 @@ export function IngredientPicker({ excludeIds, onPick, onCancel }) {
       />
 
       {source === 'off' ? (
-        // Al añadir un alimento se crea en Mis comidas y pasa directo a la receta
-        <FoodSearchPanel onImported={onPick} />
+        <FoodSearchPanel mode="pick" onPick={onPick} disabledIds={excludeIds} />
       ) : (
         <>
           <FormField

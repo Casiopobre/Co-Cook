@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { FormField } from '../../../components/ui/FormField'
 import { Button } from '../../../components/ui/Button'
 import { IngredientPicker } from './IngredientPicker'
-import { useCreateMeal } from '../hooks/useCreateMeal'
+import { useSaveMeal } from '../hooks/useSaveMeal'
 import { scaleMacros, sumMacros, roundInt, round1 } from '../../../utils/macroCalculator'
 import './IngredientsMealForm.css'
 
@@ -35,13 +35,15 @@ function computeResult(items) {
     }
 }
 
-export function IngredientsMealForm({ onSuccess }) {
-    const [name, setName] = useState('')
-    const [items, setItems] = useState([]) // [{ meal, grams }]
+export function IngredientsMealForm({ existing, onSuccess }) {
+    const [name, setName] = useState(existing?.name ?? '')
+    const [items, setItems] = useState(() =>
+        (existing?.ingredients ?? []).map((i) => ({ meal: i.meal, grams: String(i.quantityGrams) }))
+    )
     const [picking, setPicking] = useState(false)
     const [submitted, setSubmitted] = useState(false)
 
-    const { mutate, isPending, error } = useCreateMeal()
+    const { mutate, isPending, error } = useSaveMeal(existing)
 
     const excludeIds = useMemo(() => new Set(items.map((item) => item.meal.id)), [items])
     const result = useMemo(() => computeResult(items), [items])
@@ -174,7 +176,7 @@ export function IngredientsMealForm({ onSuccess }) {
             {serverMessage && <p role="alert" className="alert alert--error">{serverMessage}</p>}
 
             <Button type="submit" block disabled={isPending}>
-                {isPending ? 'Guardando...' : 'Crear comida'}
+                {isPending ? 'Guardando...' : existing ? 'Guardar cambios' : 'Crear comida'}
             </Button>
         </form>
     )

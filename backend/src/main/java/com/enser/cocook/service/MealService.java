@@ -1,6 +1,7 @@
 package com.enser.cocook.service;
 
 import com.enser.cocook.dto.meal.MealDTO;
+import com.enser.cocook.dto.meal.MealDetailDTO;
 import com.enser.cocook.dto.meal.CreateMealRequest;
 import com.enser.cocook.dto.meal.IngredientRequest;
 import com.enser.cocook.exception.*;
@@ -8,7 +9,6 @@ import com.enser.cocook.model.Meal;
 import com.enser.cocook.model.MealIngredient;
 import com.enser.cocook.model.SavedMeal;
 import com.enser.cocook.model.User;
-import com.enser.cocook.repository.MealPlanRepository;
 import com.enser.cocook.repository.MealRepository;
 import com.enser.cocook.repository.SavedMealRepository;
 import com.enser.cocook.repository.UserRepository;
@@ -27,8 +27,8 @@ public class MealService {
 
     private final MealRepository mealRepository;
     private final SavedMealRepository savedMealRepository;
-    private final MealPlanRepository mealPlanRepository;
     private final UserRepository userRepository;
+    private final MealAccessService access;
 
     // ---- Catálogo importado de Open Food Facts ----
 
@@ -52,27 +52,19 @@ public class MealService {
                 .stream().map(MealDTO::from).toList();
     }
 
-    // Que el usuario no pueda colar comodines en el LIKE
     private static String escapeLike(String s) {
         return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     // ---- Lectura ----
 
-    public MealDTO findById(Long id, User principal) {
+    public MealDetailDTO findDetail(Long id, User principal) {
         Meal meal = mealRepository.findById(id).orElseThrow(MealNotFoundException::new);
-
-        // Solo se ve el catálogo, lo que tienes guardado o lo planificado en tu grupo.
-        // Si no, 404 para no revelar que existe
-        boolean visible = meal.isFromCatalog()
-                || savedMealRepository.existsByUserIdAndMealId(principal.getId(), id)
-                || mealPlanRepository.existsByGroupIdAndMealId(principal.getGroup().getId(), id);
-        if (!visible) throw new MealNotFoundException();
-
-        return MealDTO.from(meal);
+        if (!access.canSee(principal, meal)) throw new MealNotFoundException();
+        return MealDetailDTO.from(meal, !isAuthor(meal, principal.getId()));
     }
 
-    // ---- Creación ----
+    // ---- Creación: la comida queda en tu colección ----
 
     @Transactional
     public MealDTO create(CreateMealRequest request, User principal) {
@@ -85,19 +77,61 @@ public class MealService {
 
         Meal meal = new Meal();
         meal.setName(name);
+        meal.setCreatedBy(userRepository.getReferenceById(userId));
 
         boolean composite = request.ingredients() != null && !request.ingredients().isEmpty();
         if (composite) {
-            fillFromIngredients(meal, request.ingredients(), userId);
+            fillFromIngredients(meal, request.ingredients(), userId, null);
         } else {
             fillFromValues(meal, request);
         }
 
         Meal saved = mealRepository.save(meal);
-        // Lo que creas queda en tu colección automáticamente
         savedMealRepository.save(new SavedMeal(userRepository.getReferenceById(userId), saved));
         return MealDTO.from(saved);
     }
+
+    // ---- Edición: la autora modifica; el resto edita su propia copia ----
+
+    @Transactional
+    public MealDTO update(Long id, CreateMealRequest request, User principal) {
+        Long userId = principal.getId();
+        Meal original = mealRepository.findById(id).orElseThrow(MealNotFoundException::new);
+
+        boolean author = isAuthor(original, userId);
+        // Para editar hay que ser su autora o tenerla en tu colección; si no, para ti no existe
+        if (!author && !savedMealRepository.existsByUserIdAndMealId(userId, id)) {
+            throw new MealNotFoundException();
+        }
+
+        String name = request.name().trim();
+        if (savedMealRepository.existsByUserIdAndMealNameIgnoreCaseAndMealIdNot(userId, name, id)) {
+            throw new MealNameAlreadyExistsException(name);
+        }
+
+        Meal target = author ? original : new Meal();
+        target.setName(name);
+        if (!author) target.setCreatedBy(userRepository.getReferenceById(userId));
+
+        boolean composite = request.ingredients() != null && !request.ingredients().isEmpty();
+        if (composite) {
+            fillFromIngredients(target, request.ingredients(), userId, original);
+        } else {
+            fillFromValues(target, request);
+            target.getIngredients().clear(); // pasa a ser una comida simple
+        }
+
+        Meal result = mealRepository.save(target);
+
+        if (!author) {
+            // La copia sustituye a la original en mi colección; la original sigue intacta
+            savedMealRepository.deleteByUserIdAndMealId(userId, id);
+            savedMealRepository.save(new SavedMeal(userRepository.getReferenceById(userId), result));
+        }
+        return MealDTO.from(result);
+    }
+
+    // ---- Cálculo de valores ----
 
     private void fillFromValues(Meal meal, CreateMealRequest r) {
         if (r.kcalPer100g() == null || r.carbsPer100g() == null
@@ -110,24 +144,39 @@ public class MealService {
         meal.setFatsPer100g(r.fatsPer100g());
     }
 
-    private void fillFromIngredients(Meal meal, List<IngredientRequest> items, Long userId) {
+    /** original: la comida que se está editando (null al crear); sus ingredientes actuales se conservan. */
+    private void fillFromIngredients(Meal meal, List<IngredientRequest> items, Long userId, Meal original) {
         List<Long> ids = items.stream().map(IngredientRequest::ingredientId).toList();
         if (new HashSet<>(ids).size() != ids.size()) {
             throw new InvalidMealException("Un ingrediente no puede aparecer dos veces");
         }
 
-        // Los ingredientes deben estar en tu colección
         Set<Long> mine = new HashSet<>(savedMealRepository.findSavedMealIds(userId, ids));
+        // Los ingredientes que ya tenía la comida se conservan aunque no estén en tu colección
+        Set<Long> carried = original == null ? Set.of()
+                : original.getIngredients().stream()
+                .map(i -> i.getIngredient().getId())
+                .collect(Collectors.toSet());
         Map<Long, Meal> found = mealRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Meal::getId, Function.identity()));
 
+        List<MealIngredient> rows = new ArrayList<>();
         double kcal = 0, carbs = 0, proteins = 0, fats = 0;
         int totalGrams = 0;
 
         for (IngredientRequest item : items) {
             Meal ingredient = found.get(item.ingredientId());
-            if (ingredient == null || !mine.contains(ingredient.getId())) {
+            boolean usable = ingredient != null
+                    && (ingredient.isFromCatalog()
+                    || mine.contains(ingredient.getId())
+                    || carried.contains(ingredient.getId()));
+            if (!usable) {
                 throw new InvalidMealException("Ingrediente no encontrado: " + item.ingredientId());
+            }
+
+            // Al editar en el sitio, una comida no puede acabar dentro de sí misma, ni indirectamente
+            if (meal.getId() != null && dependsOn(ingredient, meal.getId())) {
+                throw new InvalidMealException("Una comida no puede contenerse a sí misma");
             }
 
             double factor = item.quantityGrams() / 100.0;
@@ -141,15 +190,41 @@ public class MealService {
             row.setMeal(meal);
             row.setIngredient(ingredient);
             row.setQuantityGrams(item.quantityGrams());
-            meal.getIngredients().add(row);
+            rows.add(row);
         }
 
-        // Lo acumulado es el total de la receta; se guarda "por 100 g del plato", redondeando una sola vez
+        // Lo acumulado es el total de la receta; se guarda "por 100 g del plato", redondeando una vez
         double per100 = 100.0 / totalGrams;
         meal.setKcalPer100g(round1(kcal * per100));
         meal.setCarbsPer100g(round1(carbs * per100));
         meal.setProteinsPer100g(round1(proteins * per100));
         meal.setFatsPer100g(round1(fats * per100));
+
+        // Ya validado todo: se sustituyen los ingredientes. El flush hace que los borrados se ejecuten
+        // antes que los inserts; si no, la restricción única (comida, ingrediente) falla al repetir uno
+        if (meal.getId() != null) {
+            meal.getIngredients().clear();
+            mealRepository.flush();
+        }
+        meal.getIngredients().addAll(rows);
+    }
+
+    // ¿Aparece "targetId" dentro de la receta de "root", a cualquier profundidad?
+    private boolean dependsOn(Meal root, Long targetId) {
+        Deque<Meal> stack = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            Meal m = stack.pop();
+            if (m.getId().equals(targetId)) return true;
+            if (!seen.add(m.getId())) continue;
+            m.getIngredients().forEach(i -> stack.push(i.getIngredient()));
+        }
+        return false;
+    }
+
+    private boolean isAuthor(Meal meal, Long userId) {
+        return meal.getCreatedBy() != null && meal.getCreatedBy().getId().equals(userId);
     }
 
     private static double round1(double v) {

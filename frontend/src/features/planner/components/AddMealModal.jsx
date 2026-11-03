@@ -78,12 +78,7 @@ export function AddMealModal({ date, mealType, onClose }) {
         </div>
 
         {tab === 'off' ? (
-          <FoodSearchPanel
-            onImported={(meal) => {
-              setSelected(meal) // la comida recién creada queda elegida
-              setTab('mine')
-            }}
-          />
+          <FoodSearchPanel mode="pick" selectedId={selected?.id} onPick={setSelected} />
         ) : (
           <>
             <FormField

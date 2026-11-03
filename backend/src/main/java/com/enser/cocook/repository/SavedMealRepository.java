@@ -33,4 +33,6 @@ public interface SavedMealRepository extends JpaRepository<SavedMeal, Long> {
     boolean existsByUserIdAndMealNameIgnoreCase(Long userId, String name);
 
     void deleteByUserIdAndMealId(Long userId, Long mealId);
+
+    boolean existsByUserIdAndMealNameIgnoreCaseAndMealIdNot(Long userId, String name, Long mealId);
 }

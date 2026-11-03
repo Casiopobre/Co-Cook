@@ -90,3 +90,30 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+.my-meals__row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
+
+.my-meals__edit {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.my-meals__edit:hover {
+  color: var(--color-primary-hover);
+  background-color: #ecfdf5;
+}
+
+.my-meals__edit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

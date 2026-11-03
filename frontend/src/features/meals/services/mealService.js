@@ -21,7 +21,10 @@ const MOCK_CATALOG = [
 ].map((m) => ({ ...m, fromCatalog: true }))
 
 // Persistencia en memoria mientras dure la pestaña
-let mockState = [...MOCK_MEALS, ...MOCK_CATALOG]
+let mockState = [
+  ...MOCK_MEALS.map((m, i) => (i === 0 ? { ...m, createdById: 1 } : m)),
+  ...MOCK_CATALOG,
+]
 let mockSavedIds = new Set(MOCK_MEALS.slice(0, 3).map((m) => m.id)) // "mis comidas"
 let nextMockId = 1000
 
@@ -29,12 +32,19 @@ const round1 = (n) => Math.round(n * 10) / 10
 
 // Calcula los valores por 100 g de un plato a partir de sus ingredientes,
 // igual que hace el backend. Los ingredientes deben estar en tu colección
-function buildFromIngredients(ingredients) {
+// Calcula los valores por 100 g de un plato; igual que el backend.
+// "original" es la comida que se está editando: sus ingredientes se conservan
+function buildFromIngredients(ingredients, original = null) {
   let kcal = 0, carbs = 0, proteins = 0, fats = 0, totalGrams = 0
 
   for (const item of ingredients) {
     const found = mockState.find((m) => m.id === item.ingredientId)
-    if (!found || !mockSavedIds.has(found.id)) return null
+    const usable =
+      found &&
+      (found.fromCatalog ||
+        mockSavedIds.has(found.id) ||
+        original?.ingredients?.some((i) => i.meal.id === found.id))
+    if (!usable) return null
 
     const factor = item.quantityGrams / 100
     kcal += found.kcalPer100g * factor
@@ -52,6 +62,13 @@ function buildFromIngredients(ingredients) {
     fatsPer100g: round1(fats * per100),
   }
 }
+
+const toMockIngredients = (ingredients) =>
+  (ingredients ?? []).map((i) => ({
+    meal: mockState.find((m) => m.id === i.ingredientId),
+    quantityGrams: i.quantityGrams,
+  }))
+
 
 export const mealService = {
   // Mi colección, filtrada por nombre
@@ -87,10 +104,21 @@ export const mealService = {
     return axiosClient.get(ENDPOINTS.meals.byId(id))
   },
 
-  // Cuerpo: { name, kcalPer100g, carbsPer100g, proteinsPer100g, fatsPer100g }
-  //     o: { name, ingredients: [{ ingredientId, quantityGrams }] }
-  // El backend la crea y la guarda automáticamente en tu colección
-  create: (data) => {
+  getDetail: (id, userId) => {
+    if (MOCK) {
+      const meal = mockState.find((m) => m.id === id)
+      if (!meal) return fakeError(404, 'Comida no encontrada')
+      return fakeDelay({
+        ...meal,
+        copyOnEdit: meal.createdById !== userId,
+        ingredients: meal.ingredients ?? [],
+      })
+    }
+    return axiosClient.get(ENDPOINTS.meals.byId(id))
+  },
+
+  // userId solo lo usa el mock; el backend lo saca del token
+  create: (data, userId) => {
     if (MOCK) {
       const name = data.name.trim()
       const duplicated = mockState.some(
@@ -102,16 +130,22 @@ export const mealService = {
       const macros = isComposite
         ? buildFromIngredients(data.ingredients)
         : {
-            kcalPer100g: data.kcalPer100g,
-            carbsPer100g: data.carbsPer100g,
-            proteinsPer100g: data.proteinsPer100g,
-            fatsPer100g: data.fatsPer100g,
-          }
+          kcalPer100g: data.kcalPer100g,
+          carbsPer100g: data.carbsPer100g,
+          proteinsPer100g: data.proteinsPer100g,
+          fatsPer100g: data.fatsPer100g,
+        }
       if (!macros) return fakeError(400, 'Ingrediente no encontrado')
 
-      const created = { id: nextMockId++, name, ...macros }
+      const created = {
+        id: nextMockId++,
+        name,
+        createdById: userId,
+        ingredients: isComposite ? toMockIngredients(data.ingredients) : [],
+        ...macros,
+      }
       mockState = [...mockState, created]
-      mockSavedIds.add(created.id)
+      mockSavedIds.add(created.id) // lo que creas queda en tu colección
       return fakeDelay(created)
     }
     return axiosClient.post(ENDPOINTS.meals.create, data)
@@ -133,5 +167,48 @@ export const mealService = {
       return fakeDelay(null)
     }
     return axiosClient.delete(ENDPOINTS.users.meal(userId, mealId))
+  },
+
+  // Si es tuya se modifica; si no, se crea tu copia y sustituye a la original en tu colección
+  update: (id, data, userId) => {
+    if (MOCK) {
+      const original = mockState.find((m) => m.id === id)
+      if (!original) return fakeError(404, 'Comida no encontrada')
+
+      const author = original.createdById === userId
+      if (!author && !mockSavedIds.has(id)) return fakeError(404, 'Comida no encontrada')
+
+      const name = data.name.trim()
+      const duplicated = mockState.some(
+        (m) => m.id !== id && mockSavedIds.has(m.id) && m.name.toLowerCase() === name.toLowerCase()
+      )
+      if (duplicated) return fakeError(409, `Ya tienes una comida llamada "${name}"`)
+
+      const isComposite = data.ingredients?.length > 0
+      const macros = isComposite
+        ? buildFromIngredients(data.ingredients, original)
+        : {
+          kcalPer100g: data.kcalPer100g,
+          carbsPer100g: data.carbsPer100g,
+          proteinsPer100g: data.proteinsPer100g,
+          fatsPer100g: data.fatsPer100g,
+        }
+      if (!macros) return fakeError(400, 'Ingrediente no encontrado')
+
+      const ingredients = isComposite ? toMockIngredients(data.ingredients) : []
+
+      if (author) {
+        const updated = { ...original, name, ingredients, ...macros }
+        mockState = mockState.map((m) => (m.id === id ? updated : m))
+        return fakeDelay(updated)
+      }
+
+      const copy = { id: nextMockId++, name, createdById: userId, ingredients, ...macros }
+      mockState = [...mockState, copy]
+      mockSavedIds.delete(id)
+      mockSavedIds.add(copy.id)
+      return fakeDelay(copy)
+    }
+    return axiosClient.put(ENDPOINTS.meals.byId(id), data)
   },
 }

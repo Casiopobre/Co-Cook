@@ -46,6 +46,10 @@ public class Meal {
     @Column(nullable = false)
     private Integer popularity = 0;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id")
+    private User createdBy;
+
     // Ingredientes, si es un plato compuesto
     @OneToMany(mappedBy = "meal", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MealIngredient> ingredients = new ArrayList<>();
