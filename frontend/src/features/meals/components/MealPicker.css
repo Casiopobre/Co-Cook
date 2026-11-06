@@ -1,0 +1,78 @@
+.meal-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.meal-picker__status {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.meal-picker__status--error {
+  color: var(--color-danger-text);
+}
+
+.meal-picker__list {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.meal-picker__list:empty {
+  display: none;
+}
+
+.meal-picker__list li + li {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.meal-picker__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.meal-picker__item:hover:not(:disabled) {
+  background-color: var(--color-bg);
+}
+
+.meal-picker__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.meal-picker__item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.meal-picker__item--selected,
+.meal-picker__item--selected:hover {
+  background-color: #ecfdf5;
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.meal-picker__name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.meal-picker__meta {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}

@@ -9,6 +9,8 @@ import PublicRoute from './PublicRoute.jsx'
 import OAuthCallbackPage from '../features/auth/pages/OAuthCallbackPage.jsx'
 import '../App.css'
 import MyMealsPage from '../features/meals/pages/MyMealsPage.jsx'
+import StashPage from '../features/groupItems/pages/StashPage.jsx'
+import ShoppingListPage from '../features/groupItems/pages/ShoppingListPage.jsx'
 
 
 // El NavBar y los margenes solo aparecen en las pantallas con sesión iniciada
@@ -36,6 +38,8 @@ function AppRouter() {
                 <Route element={<AppLayout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/meals" element={<MyMealsPage />} />
+                    <Route path="/stash" element={<StashPage />} />
+                    <Route path="/shopping-list" element={<ShoppingListPage />} />
                 </Route>
             </Route>
 

@@ -27,5 +27,5 @@ public class ShoppingList {
     private Meal meal;
 
     @Column(nullable = false)
-    private Integer quantity;
+    private Integer quantityGrams;
 }

@@ -27,11 +27,12 @@ export const ENDPOINTS = {
     update: (groupId, id) => `/groups/${groupId}/meal-plans/${id}`,
   },
   stash: {
-    byGroup: (groupId) => `/groups/${groupId}/stash`,
-    upsert: (groupId) => `/groups/${groupId}/stash`,
+    list: (groupId) => `/groups/${groupId}/stash`,
+    item: (groupId, id) => `/groups/${groupId}/stash/${id}`,
   },
   shoppingList: {
-    byGroup: (groupId) => `/groups/${groupId}/shopping-list`,
-    upsert: (groupId) => `/groups/${groupId}/shopping-list`,
+    list: (groupId) => `/groups/${groupId}/shopping-list`,
+    item: (groupId, id) => `/groups/${groupId}/shopping-list/${id}`,
   },
+  purchases: (groupId) => `/groups/${groupId}/purchases`,
 }

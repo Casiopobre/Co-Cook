@@ -209,3 +209,16 @@
     width: min(17rem, calc(100vw - 2rem));
   }
 }
+
+.navbar__links {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navbar__links::-webkit-scrollbar {
+  display: none;
+}
+
+.navbar__link {
+  white-space: nowrap;
+}

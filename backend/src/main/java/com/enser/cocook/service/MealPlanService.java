@@ -30,9 +30,10 @@ public class MealPlanService {
     private final MealRepository mealRepository;
     private final GroupRepository groupRepository;
     private final MealAccessService access;
+    private final GroupAccess groupAccess;
 
     public List<MealPlanDTO> list(Long groupId, LocalDate from, LocalDate to, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         if (to.isBefore(from)) {
             throw new InvalidDateRangeException("La fecha final no puede ser anterior a la inicial");
@@ -46,7 +47,7 @@ public class MealPlanService {
     }
 
     public MealPlanDTO create(Long groupId, CreateMealPlanRequest request, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         Meal meal = mealRepository.findById(request.mealId()).orElseThrow(MealNotFoundException::new);
         // Si no es del catálogo ni la tienes guardada, para ti no existe
@@ -73,7 +74,7 @@ public class MealPlanService {
     }
 
     public void delete(Long groupId, Long id, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         // Si la entrada es de otro grupo, no se distingue de una que no existe
         MealPlan plan = mealPlanRepository.findByIdAndGroupId(id, groupId)
@@ -83,7 +84,7 @@ public class MealPlanService {
 
     @Transactional
     public MealPlanDTO updateQuantity(Long groupId, Long id, UpdateMealPlanRequest request, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         // Si la entrada es de otro grupo, no se distingue de una que no existe
         MealPlan plan = mealPlanRepository.findByIdAndGroupId(id, groupId)
@@ -91,12 +92,5 @@ public class MealPlanService {
 
         plan.setQuantityGrams(request.quantityGrams());
         return MealPlanDTO.from(plan);
-    }
-
-    // El grupo del principal viene cargado con el usuario (@EntityGraph en findByEmail)
-    private void requireMember(Long groupId, User principal) {
-        if (!principal.getGroup().getId().equals(groupId)) {
-            throw new NotGroupMemberException();
-        }
     }
 }

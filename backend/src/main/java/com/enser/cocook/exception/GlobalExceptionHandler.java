@@ -1,5 +1,6 @@
 package com.enser.cocook.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -121,5 +122,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleMissingParam(MissingServletRequestParameterException ex) {
         return ResponseEntity.badRequest()
                 .body(Map.of("message", "Falta el parámetro «" + ex.getParameterName() + "»"));
+    }
+
+    @ExceptionHandler(ItemAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleItemExists(ItemAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GroupItemNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleItemNotFound(GroupItemNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
+    }
+
+    // Dos personas del grupo cambiando lo mismo a la vez, y la restricción única lo detecta al final
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleIntegrity(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", "La lista ha cambiado mientras la modificabas. Recárgala e inténtalo de nuevo"));
     }
 }

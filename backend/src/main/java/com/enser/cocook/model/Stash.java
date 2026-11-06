@@ -28,5 +28,5 @@ public class Stash {
     private Meal meal;
 
     @Column(nullable = false)
-    private Integer quantity;
+    private Integer quantityGrams;
 }

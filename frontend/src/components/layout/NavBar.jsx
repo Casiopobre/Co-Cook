@@ -75,6 +75,22 @@ export default function NavBar() {
                                 Mis comidas
                             </NavLink>
                         </li>
+                        <li>
+                            <NavLink
+                                to="/stash"
+                                className={({ isActive }) => `navbar__link ${isActive ? 'navbar__link--active' : ''}`}
+                            >
+                                Despensa
+                            </NavLink>
+                        </li>
+                        <li>
+                            <NavLink
+                                to="/shopping-list"
+                                className={({ isActive }) => `navbar__link ${isActive ? 'navbar__link--active' : ''}`}
+                            >
+                                Lista de la compra
+                            </NavLink>
+                        </li>
                     </ul>
                 </div>
 

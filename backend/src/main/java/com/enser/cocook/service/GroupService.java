@@ -22,9 +22,10 @@ public class GroupService {
     private final GroupRepository groupRepository;
     private final UserRepository userRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
+    private final GroupAccess groupAccess;
 
     public List<UserDTO> getMembers(Long groupId, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
@@ -33,7 +34,7 @@ public class GroupService {
     }
 
     public InviteCodeResponse getInviteCode(Long groupId, User principal) {
-        requireMember(groupId, principal);
+        groupAccess.requireMember(groupId, principal);
 
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
@@ -70,14 +71,6 @@ public class GroupService {
         }
 
         return new GroupDTO(target.getId(), target.getName());
-    }
-
-    // El grupo del principal se carga con el usuario (@EntityGraph en findByEmail),
-    // así que no hace falta otra consulta
-    private void requireMember(Long groupId, User principal) {
-        if (!principal.getGroup().getId().equals(groupId)) {
-            throw new NotGroupMemberException();
-        }
     }
 
     private void requireSelf(Long userId, User principal) {
