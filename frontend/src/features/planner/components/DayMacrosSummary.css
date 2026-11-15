@@ -82,3 +82,79 @@
   color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
+
+.day-summary__meal-item {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.day-summary__cook {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-primary-hover);
+  background: transparent;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.day-summary__cook:hover:not(:disabled) {
+  background-color: #ecfdf5;
+}
+
+.day-summary__cook:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.day-summary__cook:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.day-summary__cooked {
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-primary-hover);
+  background-color: #d1fae5;
+  border-radius: 999px;
+}
+
+.day-summary__notice {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-primary-hover);
+  background-color: #ecfdf5;
+  border-radius: var(--radius-sm);
+}
+
+/* añadir a DayMacrosSummary.css */
+.day-summary__uncook {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.day-summary__uncook:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.day-summary__uncook:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.day-summary__uncook:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

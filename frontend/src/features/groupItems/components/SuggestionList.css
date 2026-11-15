@@ -1,0 +1,32 @@
+.suggestions {
+  margin-bottom: 2rem;
+}
+
+.suggestions__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.suggestions__title,
+.group-items__section-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.group-items__section-title {
+  margin-bottom: 0.5rem;
+}
+
+.suggestions__missing {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--color-primary-hover);
+}
+
+.suggestions__range {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}

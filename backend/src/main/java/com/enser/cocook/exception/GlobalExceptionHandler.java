@@ -140,4 +140,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "La lista ha cambiado mientras la modificabas. Recárgala e inténtalo de nuevo"));
     }
+
+    @ExceptionHandler(InvalidPurchaseException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidPurchase(InvalidPurchaseException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MealPlanCookedException.class)
+    public ResponseEntity<Map<String, String>> handleCooked(MealPlanCookedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidMealPlanException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidPlan(InvalidMealPlanException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
 }

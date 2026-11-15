@@ -1,0 +1,86 @@
+.planner-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1.25rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.planner-link__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 36rem;
+}
+
+.planner-link__switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* El checkbox real queda encima del interruptor dibujado, invisible pero accesible */
+.planner-link__input {
+  position: absolute;
+  left: 0;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.planner-link__track {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 1.25rem;
+  background-color: var(--color-border);
+  border-radius: 999px;
+  transition: background-color 0.15s;
+}
+
+.planner-link__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  background-color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s;
+}
+
+.planner-link__input:checked + .planner-link__track {
+  background-color: var(--color-primary);
+}
+
+.planner-link__input:checked + .planner-link__track::after {
+  transform: translateX(1rem);
+}
+
+.planner-link__input:focus-visible + .planner-link__track {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.planner-link__hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.planner-link__weeks {
+  flex: 1 1 22rem;
+  max-width: 28rem;
+}

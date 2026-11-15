@@ -77,3 +77,15 @@
   border-right: 2px solid var(--color-primary);
   pointer-events: none;
 }
+
+.week-calendar--loading {
+  opacity: 0.5;
+  pointer-events: none; /* mientras carga no se puede pulsar un "+" de una semana sin datos */
+  transition: opacity 0.15s;
+}
+
+.week-calendar__day-header--today .week-calendar__day-number {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}

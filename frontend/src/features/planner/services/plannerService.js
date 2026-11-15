@@ -1,6 +1,8 @@
 import axiosClient from '../../../api/axiosClient'
 import { ENDPOINTS } from '../../../api/endpoints'
 import { MOCK_MEAL_PLANS } from '../mocks/mockMealPlans'
+import { mockConsumeStash, mockRestoreStash } from '../../groupItems/services/groupItemService'
+
 
 const MOCK_PLANNER = import.meta.env.VITE_MOCK_PLANNER === 'true'
 
@@ -47,19 +49,43 @@ export const plannerService = {
     return axiosClient.delete(ENDPOINTS.mealPlans.delete(groupId, id))
   },
 
-  update: (groupId, id, quantityGrams) => {
+  update: (groupId, id, changes) => {
     if (MOCK_PLANNER) {
-      const exists = mockState.some((mp) => mp.id === id)
-      if (!exists) {
-        return Promise.reject({
-          response: { status: 404, data: { message: 'Entrada del planificador no encontrada' } },
-        })
+      const reject = (status, message) =>
+        Promise.reject({ response: { status, data: { message } } })
+
+      const entry = mockState.find((mp) => mp.id === id)
+      if (!entry) return reject(404, 'Entrada del planificador no encontrada')
+      if (changes.cooked === undefined && changes.quantityGrams == null) {
+        return reject(400, 'Indica qué quieres cambiar')
       }
-      // Se crea un objeto nuevo, sin modificar el anterior: React Query compara por
-      // contenido, y si el objeto es el mismo que ya tenía, no detecta el cambio
-      mockState = mockState.map((mp) => (mp.id === id ? { ...mp, quantityGrams } : mp))
-      return fakeDelay(mockState.find((mp) => mp.id === id))
+
+      // Objetos nuevos, sin modificar los anteriores: React Query compara por contenido
+      let updated = { ...entry }
+
+      // 1) Desmarcar: se devuelve a la despensa lo que se descontó
+      if (changes.cooked === false && updated.cooked) {
+        mockRestoreStash(updated.consumed ?? [])
+        updated = { ...updated, cooked: false, consumed: [] }
+      }
+
+      // 2) Cantidad
+      if (changes.quantityGrams != null) {
+        if (updated.cooked) {
+          return reject(409, 'Esta comida está cocinada: desmárcala antes de cambiar su cantidad')
+        }
+        updated = { ...updated, quantityGrams: changes.quantityGrams }
+      }
+
+      // 3) Cocinar
+      if (changes.cooked === true && !updated.cooked) {
+        const consumed = mockConsumeStash(updated.meal, updated.quantityGrams)
+        updated = { ...updated, cooked: true, consumed: [...consumed.values()] }
+      }
+
+      mockState = mockState.map((mp) => (mp.id === id ? updated : mp))
+      return fakeDelay(updated)
     }
-    return axiosClient.patch(ENDPOINTS.mealPlans.update(groupId, id), { quantityGrams })
+    return axiosClient.patch(ENDPOINTS.mealPlans.update(groupId, id), changes)
   },
 }

@@ -1,4 +1,7 @@
-import { MEAL_TYPES, MEAL_TYPE_LABELS } from '../utils/weekUtils'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MEAL_TYPES, MEAL_TYPE_LABELS, toISODate } from '../utils/weekUtils'
+import { useUpdateMealPlan } from '../hooks/useUpdateMealPlan'
 import { scaleMacros, sumMacros, roundInt, round1 } from '../../../utils/macroCalculator'
 import './DayMacrosSummary.css'
 
@@ -11,6 +14,27 @@ function sumDayMacros(dayPlan) {
 }
 
 export function DayMacrosSummary({ selectedDate, dayPlan }) {
+  const { mutate: update, isPending, variables, error } = useUpdateMealPlan()
+  const [notice, setNotice] = useState(null)
+
+  const handleCooked = (entry, cooked) => {
+    setNotice(null)
+    update(
+      { id: entry.id, cooked },
+      {
+        onSuccess: () =>
+          setNotice(
+            cooked ? 'Se ha descontado de la despensa.' : 'Se ha devuelto a la despensa.'
+          ),
+      }
+    )
+  }
+
+  const errorMessage =
+    error?.response?.status === 404
+      ? 'Esta comida ya no está en el calendario: alguien de tu grupo la ha quitado.'
+      : error && 'No se pudo actualizar la comida.'
+
   const totals = sumDayMacros(dayPlan)
   const hasAnyMeal = MEAL_TYPES.some((mealType) => dayPlan?.[mealType])
 
@@ -53,6 +77,8 @@ export function DayMacrosSummary({ selectedDate, dayPlan }) {
             {MEAL_TYPES.filter((mealType) => dayPlan?.[mealType]).map((mealType) => {
               const entry = dayPlan[mealType]
               const kcal = roundInt(scaleMacros(entry.meal, entry.quantityGrams).kcal)
+              const busy = isPending && variables?.id === entry.id
+
               return (
                 <li key={mealType} className="day-summary__meal-item">
                   <span className="day-summary__meal-type">{MEAL_TYPE_LABELS[mealType]}</span>
@@ -60,10 +86,40 @@ export function DayMacrosSummary({ selectedDate, dayPlan }) {
                     {entry.meal.name} <small>({entry.quantityGrams} g)</small>
                   </span>
                   <span className="day-summary__meal-kcal">{kcal} kcal</span>
+
+                  {entry.cooked ? (
+                    <>
+                      <span className="day-summary__cooked">✓ Cocinado</span>
+                      <button
+                        type="button"
+                        className="day-summary__uncook"
+                        onClick={() => handleCooked(entry, false)}
+                        disabled={isPending}
+                      >
+                        {busy ? 'Devolviendo...' : 'Desmarcar'}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="day-summary__cook"
+                      onClick={() => handleCooked(entry, true)}
+                      disabled={isPending}
+                    >
+                      {busy ? 'Descontando...' : 'He cocinado esto'}
+                    </button>
+                  )}
                 </li>
               )
             })}
           </ul>
+
+          {notice && (
+            <p role="status" className="day-summary__notice">
+              {notice} <Link to="/stash" className="link">Ver despensa</Link>
+            </p>
+          )}
+          {errorMessage && <p role="alert" className="alert alert--error">{errorMessage}</p>}
         </>
       )}
     </section>

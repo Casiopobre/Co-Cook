@@ -1,4 +1,3 @@
-// controller/MealPlanController.java
 package com.enser.cocook.controller;
 
 import com.enser.cocook.dto.MealPlanDTO;
@@ -55,12 +54,12 @@ public class MealPlanController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<MealPlanDTO> updateQuantity(
+    public ResponseEntity<MealPlanDTO> update(
             @PathVariable Long groupId,
             @PathVariable Long id,
             @Valid @RequestBody UpdateMealPlanRequest request,
             @AuthenticationPrincipal User user
     ) {
-        return ResponseEntity.ok(mealPlanService.updateQuantity(groupId, id, request, user));
+        return ResponseEntity.ok(mealPlanService.update(groupId, id, request, user));
     }
 }

@@ -1,12 +1,17 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
 import { useGroupItems } from '../hooks/useGroupItems'
 import { useRemoveGroupItem, usePurchase } from '../hooks/useGroupItemMutations'
+import { usePlannerLink } from '../hooks/usePlannerLink'
+import { useShoppingSuggestions } from '../hooks/useShoppingSuggestions'
 import { AddItemModal } from './AddItemModal'
 import { EditItemModal } from './EditItemModal'
+import { PlannerLinkPanel } from './PlannerLinkPanel'
+import { SuggestionList } from './SuggestionList'
 import { scaleMacros, roundInt } from '../../../utils/macroCalculator'
 import { formatQuantity } from '../../../utils/formatQuantity'
+import { useMemo, useState } from 'react'
+import { suggestionRange } from '../utils/suggestionRange'
 import './GroupItemsPage.css'
 
 const KINDS = {
@@ -33,15 +38,25 @@ export default function GroupItemsPage({ kind }) {
 
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const [selectedIds, setSelectedIds] = useState(() => new Set()) // elementos de la lista
+  const [selectedMealIds, setSelectedMealIds] = useState(() => new Set()) // sugerencias
   const [notice, setNotice] = useState(null)
 
   const { data: items = [], isLoading, isError, refetch } = useGroupItems(kind)
   const remove = useRemoveGroupItem(kind)
   const purchase = usePurchase()
 
+  // Vínculo con el planificador (solo en la lista de la compra)
+  const link = usePlannerLink()
+  const range = useMemo(() => suggestionRange(link.weeks), [link.weeks])
+  const showSuggestions = config.selectable && link.enabled
+  const suggestionsQuery = useShoppingSuggestions(range, showSuggestions)
+  const suggestions = showSuggestions ? (suggestionsQuery.data ?? []) : []
+
   // Se descartan los seleccionados que ya no están (otra persona los quitó o los compró)
   const selected = items.filter((item) => selectedIds.has(item.id))
+  const selectedPlanned = suggestions.filter((s) => selectedMealIds.has(s.meal.id))
+  const selectedCount = selected.length + selectedPlanned.length
   const allSelected = items.length > 0 && selected.length === items.length
 
   const toggleOne = (id) =>
@@ -55,13 +70,35 @@ export default function GroupItemsPage({ kind }) {
   const toggleAll = () =>
     setSelectedIds(allSelected ? new Set() : new Set(items.map((item) => item.id)))
 
+  const toggleSuggestion = (mealId) =>
+    setSelectedMealIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(mealId)) next.delete(mealId)
+      else next.add(mealId)
+      return next
+    })
+
+  const toggleAllSuggestions = () =>
+    setSelectedMealIds(
+      selectedPlanned.length === suggestions.length
+        ? new Set()
+        : new Set(suggestions.map((s) => s.meal.id))
+    )
+
   const handlePurchase = () => {
     setNotice(null)
     purchase.mutate(
-      selected.map((item) => item.id),
+      {
+        itemIds: selected.map((item) => item.id),
+        plannedItems: selectedPlanned.map((s) => ({
+          mealId: s.meal.id,
+          quantityGrams: s.missingGrams,
+        })),
+      },
       {
         onSuccess: (updated) => {
           setSelectedIds(new Set())
+          setSelectedMealIds(new Set())
           setNotice(
             updated.length === 1
               ? 'Un elemento ha pasado a la despensa.'
@@ -74,7 +111,7 @@ export default function GroupItemsPage({ kind }) {
 
   const purchaseMessage =
     purchase.error?.response?.status === 404
-      ? 'Alguno de los elementos ya no está en la lista: otra persona del grupo lo ha quitado o comprado. La lista se ha actualizado.'
+      ? 'Alguno de los elementos ya no está en la lista o ya no hace falta: la lista se ha actualizado.'
       : purchase.error && 'No se pudo completar la compra.'
 
   return (
@@ -86,19 +123,21 @@ export default function GroupItemsPage({ kind }) {
         </div>
 
         <div className="group-items__actions">
-          {config.selectable && selected.length > 0 && (
+          {config.selectable && selectedCount > 0 && (
             <Button onClick={handlePurchase} disabled={purchase.isPending}>
-              {purchase.isPending ? 'Moviendo...' : `Marcar como comprados (${selected.length})`}
+              {purchase.isPending ? 'Moviendo...' : `Marcar como comprados (${selectedCount})`}
             </Button>
           )}
           <Button
-            variant={config.selectable && selected.length > 0 ? 'secondary' : 'primary'}
+            variant={config.selectable && selectedCount > 0 ? 'secondary' : 'primary'}
             onClick={() => setAdding(true)}
           >
             {config.addLabel}
           </Button>
         </div>
       </header>
+
+      {config.selectable && <PlannerLinkPanel link={link} />}
 
       {notice && (
         <p role="status" className="group-items__notice">
@@ -110,6 +149,22 @@ export default function GroupItemsPage({ kind }) {
         <p role="alert" className="alert alert--error">No se pudo quitar el elemento.</p>
       )}
 
+      {showSuggestions && (
+        <SuggestionList
+          suggestions={suggestions}
+          range={range}
+          isLoading={suggestionsQuery.isLoading}
+          isError={suggestionsQuery.isError}
+          onRetry={() => suggestionsQuery.refetch()}
+          onExtend={() => link.setWeeks(link.weeks + 1)}
+          selectedIds={selectedMealIds}
+          onToggle={toggleSuggestion}
+          onToggleAll={toggleAllSuggestions}
+        />
+      )}
+
+      {showSuggestions && <h2 className="group-items__section-title">Añadidos a mano</h2>}
+
       {isLoading && <p className="group-items__status">Cargando...</p>}
       {isError && (
         <div role="alert" className="group-items__status group-items__status--error">
@@ -120,7 +175,9 @@ export default function GroupItemsPage({ kind }) {
         </div>
       )}
       {!isLoading && !isError && items.length === 0 && (
-        <p className="group-items__status">{config.empty}</p>
+        <p className="group-items__status">
+          {showSuggestions ? 'No hay nada añadido a mano.' : config.empty}
+        </p>
       )}
 
       {items.length > 0 && (

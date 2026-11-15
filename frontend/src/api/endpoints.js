@@ -35,4 +35,5 @@ export const ENDPOINTS = {
     item: (groupId, id) => `/groups/${groupId}/shopping-list/${id}`,
   },
   purchases: (groupId) => `/groups/${groupId}/purchases`,
+  shoppingSuggestions: (groupId) => `/groups/${groupId}/shopping-suggestions`,
 }

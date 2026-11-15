@@ -7,8 +7,11 @@ export function useUpdateMealPlan() {
   const groupId = useGroupId()
 
   return useMutation({
-    mutationFn: ({ id, quantityGrams }) => plannerService.update(groupId, id, quantityGrams),
-    // También si falla: un 404 significa que alguien la quitó, y el calendario debe reflejarlo
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mealPlans'] }),
+    mutationFn: ({ id, ...changes }) => plannerService.update(groupId, id, changes),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['mealPlans'] })
+      // cocinar cambia la despensa, y con ella lo que falta por comprar
+      queryClient.invalidateQueries({ queryKey: ['groupItems'] })
+    },
   })
 }

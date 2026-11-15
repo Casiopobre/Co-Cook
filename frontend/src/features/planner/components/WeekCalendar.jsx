@@ -5,10 +5,12 @@ import './WeekCalendar.css'
 
 export function WeekCalendar({
   weekDates, weekPlan, selectedDate, onSelectDate,
-  onAddMeal, onEditMeal, onRemoveMeal,
+  onAddMeal, onEditMeal, onRemoveMeal, loading = false,
 }) {
+  const todayIso = toISODate(new Date())
+
   return (
-    <div className="week-calendar">
+    <div className={`week-calendar ${loading ? 'week-calendar--loading' : ''}`} aria-busy={loading}>
       <div className="week-calendar__scroll">
         <div className="week-calendar__grid">
           <div className="week-calendar__corner" />
@@ -16,14 +18,18 @@ export function WeekCalendar({
           {weekDates.map((date, i) => {
             const iso = toISODate(date)
             const isSelected = iso === selectedDate
+            const isToday = iso === todayIso
 
             return (
               <button
                 key={iso}
                 type="button"
-                className={`week-calendar__day-header ${isSelected ? 'week-calendar__day-header--selected' : ''}`}
+                className={`week-calendar__day-header
+              ${isSelected ? 'week-calendar__day-header--selected' : ''}
+              ${isToday ? 'week-calendar__day-header--today' : ''}`}
                 onClick={() => onSelectDate(iso)}
                 aria-pressed={isSelected}
+                aria-current={isToday ? 'date' : undefined}
               >
                 <span className="week-calendar__day-label">{DAY_LABELS[i]}</span>
                 <span className="week-calendar__day-number">{date.getDate()}</span>
@@ -51,7 +57,7 @@ export function WeekCalendar({
                       entry={entry}
                       onAdd={() => onAddMeal(iso, mealType)}
                       onEdit={onEditMeal}
-                      onRemove={() => onRemoveMeal(entry.id)}
+                      onRemove={() => onRemoveMeal(entry)}
                     />
                   </div>
                 )

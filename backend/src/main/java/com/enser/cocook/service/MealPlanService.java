@@ -6,6 +6,7 @@ import com.enser.cocook.dto.mealplan.UpdateMealPlanRequest;
 import com.enser.cocook.exception.*;
 import com.enser.cocook.model.Meal;
 import com.enser.cocook.model.MealPlan;
+import com.enser.cocook.model.MealPlanConsumption;
 import com.enser.cocook.model.User;
 import com.enser.cocook.repository.GroupRepository;
 import com.enser.cocook.repository.MealPlanRepository;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class MealPlanService {
     private final GroupRepository groupRepository;
     private final MealAccessService access;
     private final GroupAccess groupAccess;
+    private final PantryService pantryService;
 
     public List<MealPlanDTO> list(Long groupId, LocalDate from, LocalDate to, User principal) {
         groupAccess.requireMember(groupId, principal);
@@ -83,14 +86,50 @@ public class MealPlanService {
     }
 
     @Transactional
-    public MealPlanDTO updateQuantity(Long groupId, Long id, UpdateMealPlanRequest request, User principal) {
+    public MealPlanDTO update(Long groupId, Long id, UpdateMealPlanRequest request, User principal) {
         groupAccess.requireMember(groupId, principal);
+
+        if (request.quantityGrams() == null && request.cooked() == null) {
+            throw new InvalidMealPlanException("Indica qué quieres cambiar");
+        }
 
         // Si la entrada es de otro grupo, no se distingue de una que no existe
         MealPlan plan = mealPlanRepository.findByIdAndGroupId(id, groupId)
                 .orElseThrow(MealPlanNotFoundException::new);
 
-        plan.setQuantityGrams(request.quantityGrams());
+        // 1) Desmarcar: se devuelve a la despensa lo que se descontó
+        if (Boolean.FALSE.equals(request.cooked())) {
+            // Idempotente: solo quien consigue el cambio devuelve lo gastado
+            if (mealPlanRepository.markUncooked(plan.getId()) == 1) {
+                pantryService.restore(groupId, plan.getConsumptions());
+                plan.getConsumptions().clear();
+            }
+            plan.setCooked(false); // en cualquier caso, ya no está cocinada
+        }
+
+        // 2) Cantidad: no se puede cambiar mientras esté cocinada
+        if (request.quantityGrams() != null) {
+            if (plan.isCooked()) throw new MealPlanCookedException();
+            plan.setQuantityGrams(request.quantityGrams());
+        }
+
+        // 3) Cocinar: se descuenta de la despensa y se apunta lo descontado
+        if (Boolean.TRUE.equals(request.cooked())) {
+            if (mealPlanRepository.markCooked(plan.getId()) == 1) {
+                Map<Long, Integer> consumed =
+                        pantryService.consume(groupId, plan.getMeal(), plan.getQuantityGrams());
+
+                consumed.forEach((mealId, grams) -> {
+                    MealPlanConsumption record = new MealPlanConsumption();
+                    record.setMealPlan(plan);
+                    record.setMeal(mealRepository.getReferenceById(mealId));
+                    record.setQuantityGrams(grams);
+                    plan.getConsumptions().add(record);
+                });
+            }
+            plan.setCooked(true);
+        }
+
         return MealPlanDTO.from(plan);
     }
 }

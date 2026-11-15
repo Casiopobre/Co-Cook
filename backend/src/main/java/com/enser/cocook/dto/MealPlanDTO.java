@@ -11,7 +11,8 @@ public record MealPlanDTO(
         LocalDate date,
         MealType mealType,
         MealDTO meal,
-        Integer quantityGrams
+        Integer quantityGrams,
+        boolean cooked
 ) {
     public static MealPlanDTO from(MealPlan plan) {
         return new MealPlanDTO(
@@ -19,7 +20,8 @@ public record MealPlanDTO(
                 plan.getDate(),
                 plan.getMealType(),
                 MealDTO.from(plan.getMeal()),
-                plan.getQuantityGrams()
+                plan.getQuantityGrams(),
+                plan.isCooked()
         );
     }
 }

@@ -7,7 +7,7 @@ export function useAddGroupItem(kind) {
   const groupId = useGroupId()
   return useMutation({
     mutationFn: (data) => groupItemService.add(kind, groupId, data),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems', kind] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems'] }),
   })
 }
 
@@ -17,7 +17,7 @@ export function useUpdateGroupItem(kind) {
   return useMutation({
     mutationFn: ({ id, quantityGrams }) =>
       groupItemService.update(kind, groupId, id, quantityGrams),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems', kind] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems'] }),
   })
 }
 
@@ -26,7 +26,7 @@ export function useRemoveGroupItem(kind) {
   const groupId = useGroupId()
   return useMutation({
     mutationFn: (id) => groupItemService.remove(kind, groupId, id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems', kind] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems'] }),
   })
 }
 
@@ -34,8 +34,7 @@ export function usePurchase() {
   const queryClient = useQueryClient()
   const groupId = useGroupId()
   return useMutation({
-    mutationFn: (itemIds) => groupItemService.purchase(groupId, itemIds),
-    // Afecta a las dos listas
+    mutationFn: (payload) => groupItemService.purchase(groupId, payload),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['groupItems'] }),
   })
 }

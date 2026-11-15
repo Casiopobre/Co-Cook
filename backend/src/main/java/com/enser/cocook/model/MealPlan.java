@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "meal_plans",
@@ -37,4 +39,10 @@ public class MealPlan {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private MealType mealType;
+
+    @Column(nullable = false)
+    private boolean cooked = false;
+
+    @OneToMany(mappedBy = "mealPlan", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<MealPlanConsumption> consumptions = new ArrayList<>();
 }
