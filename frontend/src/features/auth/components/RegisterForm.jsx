@@ -79,9 +79,6 @@ export function RegisterForm() {
         {isPending ? 'Creando cuenta...' : 'Crear cuenta'}
       </Button>
 
-      <div className="auth-divider">o</div>
-
-      <GoogleLoginButton />
     </form>
   )
 }

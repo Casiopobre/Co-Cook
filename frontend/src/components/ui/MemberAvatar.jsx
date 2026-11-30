@@ -36,6 +36,7 @@ export function MemberAvatar({ member, size = 'md' }) {
           className="avatar__img"
           src={url}
           alt=""
+          referrerPolicy="no-referrer"
           onError={() => setFailedUrl(url)}
         />
       ) : (

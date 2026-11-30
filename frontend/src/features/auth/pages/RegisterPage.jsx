@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AuthLayout } from '../../../components/layout/AuthLayout'
 import { RegisterForm } from '../components/RegisterForm'
+import { GoogleAuthSection } from '../components/GoogleAuthSection'
 
 export default function RegisterPage() {
   return (
@@ -17,6 +18,8 @@ export default function RegisterPage() {
       }
     >
       <RegisterForm />
+
+      <GoogleAuthSection />
     </AuthLayout>
   )
 }

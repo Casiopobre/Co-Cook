@@ -3,6 +3,7 @@ export const ENDPOINTS = {
     login: '/auth/login',
     register: '/auth/register',
     me: '/auth/me',
+    google: '/auth/google',
   },
   users: {
     avatar: (userId) => `/users/${userId}/avatar`,

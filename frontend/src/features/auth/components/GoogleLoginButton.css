@@ -1,8 +1,18 @@
+.google-btn__slot {
+  display: flex;
+  justify-content: center;
+  min-height: 44px; /* evita que el formulario salte cuando aparece el botón */
+}
+
+.google-btn__slot--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .google-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
   width: 100%;
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
@@ -15,11 +25,21 @@
   transition: background-color 0.15s;
 }
 
-.google-btn:hover {
-  background-color: #f9fafb;
+.google-btn:hover:not(:disabled) {
+  background-color: var(--color-bg);
 }
 
-.google-btn__icon {
-  width: 1.125rem;
-  height: 1.125rem;
+.google-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.google-btn__note {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.google-btn__note--error {
+  color: var(--color-danger-text);
 }

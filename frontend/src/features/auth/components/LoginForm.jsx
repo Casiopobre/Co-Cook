@@ -58,9 +58,6 @@ export function LoginForm() {
         {isPending ? 'Entrando...' : 'Iniciar sesión'}
       </Button>
 
-      <div className="auth-divider">o</div>
-
-      <GoogleLoginButton />
     </form>
   )
 }

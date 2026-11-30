@@ -70,7 +70,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<Map<String, String>> handleTooLarge(MaxUploadSizeExceededException ex) {
+    public ResponseEntity<Map<String, String>> handleTooLarge() {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .body(Map.of("message", "La imagen supera el tamaño máximo (2 MB)"));
     }
@@ -108,7 +108,7 @@ public class GlobalExceptionHandler {
 
     // Fecha mal escrita, franja que no existe ("BRUNCH"), JSON roto...
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, String>> handleUnreadable(HttpMessageNotReadableException ex) {
+    public ResponseEntity<Map<String, String>> handleUnreadable() {
         return ResponseEntity.badRequest().body(Map.of("message", "El cuerpo de la petición no es válido"));
     }
 
@@ -136,7 +136,7 @@ public class GlobalExceptionHandler {
 
     // Dos personas del grupo cambiando lo mismo a la vez, y la restricción única lo detecta al final
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, String>> handleIntegrity(DataIntegrityViolationException ex) {
+    public ResponseEntity<Map<String, String>> handleIntegrity() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "La lista ha cambiado mientras la modificabas. Recárgala e inténtalo de nuevo"));
     }
@@ -154,5 +154,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidMealPlanException.class)
     public ResponseEntity<Map<String, String>> handleInvalidPlan(InvalidMealPlanException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidGoogleTokenException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidGoogleToken(InvalidGoogleTokenException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", ex.getMessage()));
     }
 }

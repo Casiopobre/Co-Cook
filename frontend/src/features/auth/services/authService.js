@@ -32,4 +32,9 @@ export const authService = {
     }
     return axiosClient.get(ENDPOINTS.auth.me)
   },
+
+  google: (idToken) => {
+    if (MOCK_AUTH) return fakeDelay({ token: MOCK_TOKEN, user: MOCK_USER })
+    return axiosClient.post(ENDPOINTS.auth.google, { idToken })
+  },
 }

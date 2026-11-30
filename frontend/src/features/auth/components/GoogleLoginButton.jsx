@@ -1,24 +1,105 @@
-import { ENDPOINTS } from '../../../api/endpoints'
+import { useEffect, useRef, useState } from 'react'
 import './GoogleLoginButton.css'
 
-const API_BASE = import.meta.env.VITE_API_URL
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+const MOCK_AUTH = import.meta.env.VITE_MOCK_AUTH === 'true'
+const GSI_URL = 'https://accounts.google.com/gsi/client'
 
-export function GoogleLoginButton() {
-  const handleClick = () => {
-    // Navegación completa del navegador, no un fetch:
-    // Spring necesita manejar cookies/redirecciones de Google directamente
-    window.location.href = `${API_BASE}${ENDPOINTS.auth.googleAuthorize}`
+// El script se carga una sola vez, aunque el botón se monte varias
+let scriptPromise = null
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve()
+  if (!scriptPromise) {
+    scriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = GSI_URL
+      script.async = true
+      script.defer = true
+      script.onload = resolve
+      script.onerror = () => {
+        scriptPromise = null // permite reintentarlo al volver a montar el botón
+        reject(new Error('No se pudo cargar Google'))
+      }
+      document.head.appendChild(script)
+    })
+  }
+  return scriptPromise
+}
+
+export function GoogleLoginButton({ onCredential, disabled = false }) {
+  const slotRef = useRef(null)
+  const handlerRef = useRef(onCredential)
+  const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
+
+  // Google guarda el callback de initialize: siempre debe llamar a la versión más reciente
+  useEffect(() => {
+    handlerRef.current = onCredential
+  }, [onCredential])
+
+  useEffect(() => {
+    if (MOCK_AUTH || !CLIENT_ID) return
+    let cancelled = false
+
+    loadGoogleScript()
+      .then(() => {
+        if (cancelled || !slotRef.current) return
+
+        window.google.accounts.id.initialize({
+          client_id: CLIENT_ID,
+          callback: (response) => handlerRef.current(response.credential),
+        })
+        window.google.accounts.id.renderButton(slotRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'rectangular',
+          locale: 'es',
+          // el ancho solo admite píxeles, entre 200 y 400
+          width: Math.min(400, Math.max(200, slotRef.current.offsetWidth)),
+        })
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (MOCK_AUTH) {
+    return (
+      <button
+        type="button"
+        className="google-btn"
+        onClick={() => onCredential('mock-credential')}
+        disabled={disabled}
+      >
+        Continuar con Google (simulado)
+      </button>
+    )
+  }
+
+  if (!CLIENT_ID) {
+    return <p className="google-btn__note">Falta VITE_GOOGLE_CLIENT_ID en el archivo .env.</p>
+  }
+
+  if (status === 'error') {
+    return (
+      <p className="google-btn__note google-btn__note--error">
+        No se pudo cargar el botón de Google. Comprueba tu conexión o si un bloqueador de
+        anuncios lo está impidiendo.
+      </p>
+    )
   }
 
   return (
-    <button type="button" className="google-btn" onClick={handleClick}>
-      <svg className="google-btn__icon" viewBox="0 0 48 48" aria-hidden="true">
-        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.8-.4-4.5z" />
-        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.6 3 24 3c-7.5 0-13.9 4.3-17.1 10.7z" />
-        <path fill="#4CAF50" d="M24 45c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4C29.6 36 26.9 37 24 37c-5.2 0-9.6-3.4-11.2-8l-6.6 5.1C9.9 40.5 16.4 45 24 45z" />
-        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.5l6.6 5.4C41.3 36.6 44 31 44 24c0-1.4-.1-2.8-.4-4.5z" />
-      </svg>
-      Continuar con Google
-    </button>
+    <div
+      ref={slotRef}
+      className={`google-btn__slot ${disabled ? 'google-btn__slot--disabled' : ''}`}
+      aria-busy={status === 'loading'}
+    />
   )
 }
