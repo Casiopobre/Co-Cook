@@ -67,4 +67,12 @@ public class UserController {
         savedMealService.remove(userId, mealId, user);
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/{userId}/group")
+    public ResponseEntity<GroupDTO> leaveGroup(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal User user
+    ) {
+        return ResponseEntity.ok(groupService.leave(userId, user));
+    }
 }

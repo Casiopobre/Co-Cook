@@ -7,7 +7,7 @@ export function LeaveGroupConfirm({ groupName, onCancel, onSuccess }) {
 
   const message =
     error?.response?.status === 409
-      ? 'Ya estás solo en este grupo.'
+      ? 'Ya eres la única persona de este grupo: no hay de qué salir.'
       : error && 'No se pudo salir del grupo.'
 
   return (
@@ -17,7 +17,8 @@ export function LeaveGroupConfirm({ groupName, onCancel, onSuccess }) {
         ti, con el planificador, la despensa y la lista de la compra vacíos.
       </p>
       <p className="leave-group__note">
-        Tus comidas se conservan. Para volver a {groupName} necesitarás su código de invitación.
+        Tus comidas se conservan. Lo planificado, la despensa y la lista se quedan en{' '}
+        {groupName}, y para volver necesitarás su código de invitación.
       </p>
 
       {message && <p role="alert" className="alert alert--error">{message}</p>}

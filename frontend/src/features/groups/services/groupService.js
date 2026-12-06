@@ -31,7 +31,6 @@ export const groupService = {
     return axiosClient.put(ENDPOINTS.users.group(userId), { inviteCode })
   },
 
-  // Opcional: requiere DELETE /users/{userId}/group en el backend
   leave: (userId) => {
     if (MOCK_GROUPS) {
       mockMembers = MOCK_MEMBERS_ALONE

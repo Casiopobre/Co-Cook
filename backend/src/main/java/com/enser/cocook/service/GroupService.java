@@ -79,6 +79,16 @@ public class GroupService {
         }
     }
 
+    /** Crea y guarda el grupo propio de un usuario. Lo usan el registro, Google y "salir del grupo". */
+    public Group createPersonalGroup(String username) {
+        String base = username.length() > 90 ? username.substring(0, 90) : username;
+
+        Group group = new Group();
+        group.setName(base + "'s group");
+        group.setInviteCode(inviteCodeGenerator.generateUnique());
+        return groupRepository.save(group);
+    }
+
     @Transactional
     public GroupDTO leave(Long userId, User principal) {
         requireSelf(userId, principal);
@@ -87,16 +97,12 @@ public class GroupService {
                 .orElseThrow(InvalidCredentialsException::new);
         Long oldGroupId = user.getGroup().getId();
 
-        // Si ya está solo, no hay de qué salir
+        // Si ya estás solo, no hay de qué salir: el grupo ya es solo tuyo
         if (userRepository.countByGroupId(oldGroupId) <= 1) {
             throw new AlreadyAloneException();
         }
 
-        Group personal = new Group();
-        personal.setName(user.getUsername() + "'s group");
-        personal.setInviteCode(inviteCodeGenerator.generateUnique());
-        groupRepository.save(personal);
-
+        Group personal = createPersonalGroup(user.getUsername());
         user.setGroup(personal);
         userRepository.save(user);
 

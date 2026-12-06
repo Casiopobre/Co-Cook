@@ -7,7 +7,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { JoinGroupForm } from './JoinGroupForm'
 import { InviteCodeDisplay } from './InviteCodeDisplay'
 import { MemberAvatar } from '../../../components/ui/MemberAvatar'
-import { LeaveGroupConfirm } from '../components/LeaveGroupConfirm'
+import { LeaveGroupConfirm } from './LeaveGroupConfirm'
 
 const MAX_STACKED = 4
 
@@ -116,7 +116,11 @@ export default function GroupMembers() {
       </Modal>
 
       <Modal isOpen={modalMode === 'leave'} onClose={closeModal} title="Salir del grupo">
-        <LeaveGroupConfirm groupName={user?.group?.name} onCancel={closeModal} onSuccess={closeModal} />
+        <LeaveGroupConfirm
+          groupName={user?.group?.name}
+          onCancel={closeModal}
+          onSuccess={closeModal}
+        />
       </Modal>
     </section>
   )

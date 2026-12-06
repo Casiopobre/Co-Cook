@@ -22,10 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final GroupRepository groupRepository;
     private final PasswordEncoder passwordEncoder;
-    private final InviteCodeGenerator inviteCodeGenerator;
     private final JwtService jwtService;
+    private final GroupService groupService;
     private final GoogleTokenVerifier googleTokenVerifier;
 
     @Transactional
@@ -35,10 +34,7 @@ public class AuthService {
         }
 
         // Cada usuario nuevo empieza en su propio grupo
-        Group ownGroup = new Group();
-        ownGroup.setName(request.username() + "'s group");
-        ownGroup.setInviteCode(inviteCodeGenerator.generateUnique());
-        groupRepository.save(ownGroup);
+        Group ownGroup = groupService.createPersonalGroup(request.username());
 
         User user = new User();
         user.setUsername(request.username());
@@ -99,10 +95,7 @@ public class AuthService {
         String picture = (String) payload.get("picture");
         boolean validPicture = picture != null && picture.length() <= 255;
 
-        Group ownGroup = new Group();
-        ownGroup.setName(username + "'s group");
-        ownGroup.setInviteCode(inviteCodeGenerator.generateUnique());
-        groupRepository.save(ownGroup);
+        Group ownGroup = groupService.createPersonalGroup(username);
 
         User user = new User();
         user.setUsername(username);
