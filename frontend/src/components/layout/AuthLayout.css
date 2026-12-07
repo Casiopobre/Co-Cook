@@ -23,8 +23,17 @@
 }
 
 .auth__logo {
-  font-size: 1.875rem;
-  line-height: 1;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.auth__logo-img {
+  display: block;
+  width: 96px;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .auth__title {

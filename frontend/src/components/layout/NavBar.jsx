@@ -49,7 +49,7 @@ export default function NavBar() {
             <nav className="navbar__inner" aria-label="Principal">
                 <div className="navbar__left">
                     <NavLink to="/" className="navbar__brand">
-                        <span className="navbar__logo" aria-hidden="true">🥗</span>
+                        <span className="navbar__logo" aria-hidden="true"><img src='/logo.png' alt='Logo co-cook' width="40px"/></span>
                         CoCook
                     </NavLink>
 
