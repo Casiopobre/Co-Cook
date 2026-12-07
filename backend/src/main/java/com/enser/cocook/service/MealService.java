@@ -91,7 +91,7 @@ public class MealService {
         return MealDTO.from(saved);
     }
 
-    // ---- Edición: la autora modifica; el resto edita su propia copia ----
+    // ---- Edición: el autor modifica; el resto edita su propia copia ----
 
     @Transactional
     public MealDTO update(Long id, CreateMealRequest request, User principal) {
@@ -99,7 +99,7 @@ public class MealService {
         Meal original = mealRepository.findById(id).orElseThrow(MealNotFoundException::new);
 
         boolean author = isAuthor(original, userId);
-        // Para editar hay que ser su autora o tenerla en tu colección; si no, para ti no existe
+        // Para editar hay que ser su autor o tenerla en tu colección; si no, para ti no existe
         if (!author && !savedMealRepository.existsByUserIdAndMealId(userId, id)) {
             throw new MealNotFoundException();
         }
@@ -129,6 +129,33 @@ public class MealService {
             savedMealRepository.save(new SavedMeal(userRepository.getReferenceById(userId), result));
         }
         return MealDTO.from(result);
+    }
+
+    @Transactional
+    public void delete(Long id, User principal) {
+        Long userId = principal.getId();
+        Meal meal = mealRepository.findById(id).orElseThrow(MealNotFoundException::new);
+
+        // Si no la ves, para ti no existe (404); si la ves pero no es tuya, 403
+        if (!access.canSee(principal, meal)) throw new MealNotFoundException();
+        if (!isAuthor(meal, userId)) throw new NotMealAuthorException();
+
+        // Sale de tu colección y pierdes la autoría: ya nadie podrá modificarla en el sitio
+        savedMealRepository.deleteByUserIdAndMealId(userId, id);
+        meal.setCreatedBy(null);
+
+        deleteIfOrphan(meal);
+    }
+
+    /** Borra la comida si ya nadie la usa. Nunca las del catálogo ni las que aún tienen autor. */
+    @Transactional
+    public void deleteIfOrphan(Meal meal) {
+        if (meal.isFromCatalog() || meal.getCreatedBy() != null) return;
+
+        mealRepository.flush(); // que la baja y el cambio de autoría ya estén en la base de datos
+        if (!mealRepository.isReferenced(meal.getId())) {
+            mealRepository.delete(meal); // sus ingredientes se borran en cascada
+        }
     }
 
     // ---- Cálculo de valores ----

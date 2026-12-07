@@ -9,12 +9,16 @@ import { useMyMeals } from '../hooks/useMyMeals'
 import { useSavedMeals } from '../hooks/useSavedMeals'
 import { roundInt, round1 } from '../../../utils/macroCalculator'
 import { EditMealModal } from '../components/EditMealModal'
+import { useAuth } from '../../auth/hooks/useAuth'
+import { DeleteMealConfirm } from '../components/DeleteMealConfirm'
 import './MyMealsPage.css'
 
 export default function MyMealsPage() {
   const [input, setInput] = useState('')
   const [modal, setModal] = useState(null) // null | 'create' | 'search'
   const [editingId, setEditingId] = useState(null)
+  const { user } = useAuth()
+  const [deleting, setDeleting] = useState(null)
   const closeModal = () => setModal(null)
 
 
@@ -82,15 +86,26 @@ export default function MyMealsPage() {
                 >
                   Editar
                 </button>
-                <button
-                  type="button"
-                  className="my-meals__remove"
-                  onClick={() => toggle({ mealId: meal.id, saved: true })}
-                  disabled={isPending}
-                  aria-label={`Quitar ${meal.name} de mis comidas`}
-                >
-                  Quitar
-                </button>
+                {meal.createdById === user?.id ? (
+                  <button
+                    type="button"
+                    className="my-meals__remove"
+                    onClick={() => setDeleting(meal)}
+                    aria-label={`Eliminar ${meal.name}`}
+                  >
+                    Eliminar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="my-meals__remove"
+                    onClick={() => toggle({ mealId: meal.id, saved: true })}
+                    disabled={isPending}
+                    aria-label={`Quitar ${meal.name} de mis comidas`}
+                  >
+                    Quitar
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -103,6 +118,16 @@ export default function MyMealsPage() {
 
       <Modal isOpen={modal === 'search'} onClose={closeModal} title="Añadir desde Open Food Facts">
         <FoodSearchPanel />
+      </Modal>
+
+      <Modal isOpen={!!deleting} onClose={() => setDeleting(null)} title="Eliminar comida">
+        {deleting && (
+          <DeleteMealConfirm
+            meal={deleting}
+            onCancel={() => setDeleting(null)}
+            onSuccess={() => setDeleting(null)}
+          />
+        )}
       </Modal>
 
       {editingId && <EditMealModal mealId={editingId} onClose={() => setEditingId(null)} />}

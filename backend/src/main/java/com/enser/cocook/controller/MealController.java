@@ -53,4 +53,10 @@ public class MealController {
         MealDTO created = mealService.create(request, user);
         return ResponseEntity.created(URI.create("/meals/" + created.id())).body(created);
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        mealService.delete(id, user);
+        return ResponseEntity.noContent().build();
+    }
 }

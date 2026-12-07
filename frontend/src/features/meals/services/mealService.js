@@ -96,14 +96,6 @@ export const mealService = {
     return axiosClient.get(ENDPOINTS.meals.list, { params: { q, limit }, signal })
   },
 
-  getById: (id) => {
-    if (MOCK) {
-      const meal = mockState.find((m) => m.id === id)
-      return meal ? fakeDelay(meal) : fakeError(404, 'Comida no encontrada')
-    }
-    return axiosClient.get(ENDPOINTS.meals.byId(id))
-  },
-
   getDetail: (id, userId) => {
     if (MOCK) {
       const meal = mockState.find((m) => m.id === id)
@@ -210,5 +202,19 @@ export const mealService = {
       return fakeDelay(copy)
     }
     return axiosClient.put(ENDPOINTS.meals.byId(id), data)
+  },
+  delete: (id, userId) => {
+    if (MOCK) {
+      const meal = mockState.find((m) => m.id === id)
+      if (!meal) return fakeError(404, 'Comida no encontrada')
+      if (meal.createdById !== userId) {
+        return fakeError(403, 'Solo quien creó la comida puede eliminarla')
+      }
+      // Sale de tu colección y pierde la autor; la fila sigue por si otras personas la usan
+      mockSavedIds.delete(id)
+      mockState = mockState.map((m) => (m.id === id ? { ...m, createdById: null } : m))
+      return fakeDelay(null)
+    }
+    return axiosClient.delete(ENDPOINTS.meals.byId(id))
   },
 }

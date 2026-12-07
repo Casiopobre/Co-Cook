@@ -26,6 +26,7 @@ public class SavedMealService {
     private final MealRepository mealRepository;
     private final MealPlanRepository mealPlanRepository;
     private final UserRepository userRepository;
+    private final MealService mealService;
 
     public List<MealDTO> list(Long userId, String q, int limit, User principal) {
         requireSelf(userId, principal);
@@ -60,6 +61,9 @@ public class SavedMealService {
     public void remove(Long userId, Long mealId, User principal) {
         requireSelf(userId, principal);
         savedMealRepository.deleteByUserIdAndMealId(userId, mealId);
+
+        // Si era la última que la usaba y no tiene autor, se borra definitivamente la comida
+        mealRepository.findById(mealId).ifPresent(mealService::deleteIfOrphan);
     }
 
     private void requireSelf(Long userId, User principal) {

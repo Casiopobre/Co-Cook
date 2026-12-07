@@ -160,4 +160,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleInvalidGoogleToken(InvalidGoogleTokenException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", ex.getMessage()));
     }
+
+    @ExceptionHandler(NotMealAuthorException.class)
+    public ResponseEntity<Map<String, String>> handleNotAuthor(NotMealAuthorException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+    }
 }

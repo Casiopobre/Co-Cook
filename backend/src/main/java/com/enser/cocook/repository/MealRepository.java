@@ -23,4 +23,17 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
                              @Param("w2") String w2,
                              @Param("w3") String w3,
                              Pageable pageable);
+
+    @Query("""
+    SELECT CASE WHEN (
+           EXISTS (SELECT 1 FROM SavedMeal sm WHERE sm.meal.id = :id)
+        OR EXISTS (SELECT 1 FROM MealPlan mp WHERE mp.meal.id = :id)
+        OR EXISTS (SELECT 1 FROM Stash st WHERE st.meal.id = :id)
+        OR EXISTS (SELECT 1 FROM ShoppingList sl WHERE sl.meal.id = :id)
+        OR EXISTS (SELECT 1 FROM MealIngredient mi WHERE mi.ingredient.id = :id)
+        OR EXISTS (SELECT 1 FROM MealPlanConsumption mc WHERE mc.meal.id = :id)
+    ) THEN true ELSE false END
+    FROM Meal m WHERE m.id = :id
+    """)
+    boolean isReferenced(@Param("id") Long id);
 }

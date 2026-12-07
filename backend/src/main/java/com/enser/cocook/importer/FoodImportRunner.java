@@ -19,6 +19,8 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 
+// Modo de uso:
+// ./gradlew bootRun --args="--spring.profiles.active=local --server.port=0 --app.food-import.file=C:/datos/openfoodfacts-products.jsonl.gz"
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "app.food-import.file")
