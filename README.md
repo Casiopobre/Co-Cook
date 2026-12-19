@@ -2,6 +2,8 @@
 
 **CoCook** es una aplicación web para planificar comidas en grupo. Permite organizar un calendario semanal compartido, gestionar la despensa y la lista de la compra, calcular macronutrientes y usar tanto recetas propias como productos de [Open Food Facts](https://es.openfoodfacts.org/).
 
+![Inicio Co-Cook](img/inicio.png)
+
 ## Funcionalidades principales
 
 * **Autenticación:** registro e inicio de sesión con email/contraseña (JWT) o Google Sign-In.
