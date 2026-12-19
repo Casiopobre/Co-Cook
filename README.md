@@ -55,3 +55,4 @@
 La app estará disponible en `http://localhost:5173` y la API en `http://localhost:8080`.
 
 ## Licencia
+Este proyecto está bajo la licencia [MIT](LICENSE).
